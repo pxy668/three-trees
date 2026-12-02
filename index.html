@@ -48,6 +48,28 @@
     .switch button i { width: 7px; height: 7px; }
     .hint { display: none; }
   }
+
+  .switch .sep { width: 1px; height: 18px; align-self: center; margin: 0 4px; background: rgba(228,201,142,.18); }
+  .switch button.edit { padding: 8px 11px; font-size: 14px; line-height: 1; color: #9db0b3; }
+  .switch button.edit:hover { color: var(--gold); }
+
+  /* 信件编辑 */
+  #letter-dialog { width: min(520px, 92vw); border: 1px solid rgba(228,201,142,.28); border-radius: 14px;
+    background: #0a1219; color: #e6e0cf; padding: 0; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  #letter-dialog::backdrop { background: rgba(2,6,10,.72); backdrop-filter: blur(6px); }
+  .ld-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 16px 18px 8px; font-size: 12px; letter-spacing: .14em; color: #cbbf9f; }
+  .ld-head small { display: block; margin-top: 5px; font-size: 10px; letter-spacing: .06em; color: #6f8288; }
+  .ld-head button { border: 0; background: transparent; color: #8b9a9c; font-size: 18px; line-height: 1; cursor: pointer; }
+  #letter-text { width: calc(100% - 36px); margin: 4px 18px 12px; min-height: 170px; resize: vertical;
+    padding: 12px; border-radius: 8px; border: 1px solid rgba(228,201,142,.22);
+    background: #070e14; color: #e9e3d2; font: inherit; font-size: 13px; line-height: 1.9; outline: none; }
+  #letter-text:focus { border-color: rgba(228,201,142,.55); }
+  .ld-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 18px 16px; }
+  .ld-actions button { font: inherit; font-size: 12px; letter-spacing: .1em; padding: 9px 16px; border-radius: 999px;
+    cursor: pointer; border: 1px solid rgba(228,201,142,.28); background: transparent; color: #cfc4a8; }
+  .ld-actions button.primary { background: var(--gold); border-color: var(--gold); color: #201809; font-weight: 600; }
+  .ld-actions button:hover { border-color: rgba(228,201,142,.6); }
 </style>
 </head>
 <body>
@@ -57,14 +79,29 @@
     <button type="button" data-src="./v4/ice.html"     data-key="blue"  style="--c:#9cdEFF">冰晶回旋</button>
     <button type="button" data-src="./v4/lantern.html" data-key="green" style="--c:#7fd8b0">平安夜灯火</button>
     <button type="button" data-src="./v4/rose.html"    data-key="pink"  style="--c:#f2b8c6">玫瑰星愿</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="edit" id="edit-letter" title="修改这棵树的信" aria-label="修改信件文字">✎</button>
   </div>
+
+
+  <dialog id="letter-dialog" aria-label="修改信件文字">
+    <div class="ld-head">
+      <div>这棵树的信<small>只保存在你本机浏览器，不影响别人看到的内容</small></div>
+      <button type="button" id="ld-close" aria-label="关闭">×</button>
+    </div>
+    <textarea id="letter-text" spellcheck="false" placeholder="写几句想让这棵树替你说的话…"></textarea>
+    <div class="ld-actions">
+      <button type="button" id="ld-reset">恢复默认</button>
+      <button type="button" class="primary" id="ld-save">保存</button>
+    </div>
+  </dialog>
 
   <span class="hint">按 1 / 2 / 3 切换</span>
 
   <script>
   (function () {
     var stage = document.getElementById('stage');
-    var btns = [].slice.call(document.querySelectorAll('.switch button'));
+    var btns = [].slice.call(document.querySelectorAll('.switch button[data-key]'));
     var KEY = 'three-trees-last';
     var current = 'blue';
 
@@ -75,7 +112,7 @@
         x.setAttribute('aria-pressed', String(x === b));
         x.setAttribute('tabindex', x === b ? '0' : '-1');
       });
-      if (stage.getAttribute('src') !== b.getAttribute('data-src')) {
+      if (b.getAttribute('data-src') && stage.getAttribute('src') !== b.getAttribute('data-src')) {
         stage.style.opacity = '0';
         stage.src = b.getAttribute('data-src');
       }
@@ -95,6 +132,49 @@
       if (e.key === '1') select('blue');
       if (e.key === '2') select('green');
       if (e.key === '3') select('pink');
+    });
+
+    /* ── 改信件：本机保存，实时生效 ── */
+    var LETTER_KEY = { blue: 'three-trees-letter-ice', green: 'three-trees-letter-lantern', pink: 'three-trees-letter-rose' };
+    var DEFAULT_TEXT = {
+      blue: '今夜的风把星星吹得很低，\n落在松枝上，就成了一树的冰晶。\n\n愿你心里那件小小的事，\n也在某个不被注意的夜里，悄悄亮起来。',
+      green: '平安夜不一定要很热闹，\n有一盏灯、一杯热茶，就够了。\n\n愿这一年的疲惫，\n都在推门进屋的那一刻，化掉。',
+      pink: '把喜欢的人放在心上，\n就像把一朵玫瑰种进冬夜里。\n\n愿你想念的那个人，\n此刻也在往你的方向看。'
+    };
+    var dlg = document.getElementById('letter-dialog');
+    var ta = document.getElementById('letter-text');
+
+    function currentLetter() {
+      var k = LETTER_KEY[current];
+      var v = null;
+      try { v = localStorage.getItem(k); } catch (e) {}
+      return (v && v.trim()) ? v : DEFAULT_TEXT[current];
+    }
+    function reloadStage() {
+      try { stage.contentWindow.location.reload(); }
+      catch (e) { stage.src = stage.getAttribute('src'); }
+    }
+
+    document.getElementById('edit-letter').addEventListener('click', function () {
+      ta.value = currentLetter();
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      setTimeout(function () { ta.focus(); }, 60);
+    });
+    document.getElementById('ld-close').addEventListener('click', function () { dlg.close(); });
+    document.getElementById('ld-reset').addEventListener('click', function () {
+      try { localStorage.removeItem(LETTER_KEY[current]); } catch (e) {}
+      dlg.close(); reloadStage();
+    });
+    document.getElementById('ld-save').addEventListener('click', function () {
+      var v = ta.value;
+      try {
+        if (v.trim()) localStorage.setItem(LETTER_KEY[current], v);
+        else localStorage.removeItem(LETTER_KEY[current]);
+      } catch (e) {}
+      dlg.close(); reloadStage();
+    });
+    ta.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('ld-save').click(); }
     });
 
     /* 记住上次选的树 */
