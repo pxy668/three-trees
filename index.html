@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050d17" />
+<title>三棵树</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23e4c98e' d='m20 2 5 12 13 1-10 9 3 13-11-7-11 7 3-13L2 15l13-1z'/%3E%3C/svg%3E" />
+<style>
+  :root { --gold: #e4c98e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #050d17; overflow: hidden;
+    font-family: "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif; }
+
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #050d17; }
+
+  /* 底部三树切换 */
+  .switch {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 6px; z-index: 10;
+    border: 1px solid rgba(228,201,142,.18); border-radius: 999px;
+    background: rgba(9,16,24,.62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 14px 45px rgba(0,0,0,.45);
+  }
+  .switch button {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border: 0; border-radius: 999px; cursor: pointer;
+    background: transparent; color: #7f9298; font: inherit; font-size: 12px;
+    letter-spacing: .12em; white-space: nowrap; transition: color .25s, background .25s;
+  }
+  .switch button i {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: 0 0 auto;
+    box-shadow: 0 0 10px var(--c); opacity: .65; transition: opacity .25s, transform .25s;
+  }
+  .switch button:hover { color: #cfd9d6; }
+  .switch button[aria-pressed="true"] { color: #f0e7cf; background: rgba(228,201,142,.12); }
+  .switch button[aria-pressed="true"] i { opacity: 1; transform: scale(1.15); }
+
+  .hint {
+    position: fixed; right: 22px; bottom: 34px; z-index: 9;
+    font-size: 10px; letter-spacing: .18em; color: rgba(150,168,170,.55);
+    pointer-events: none; user-select: none;
+  }
+
+  @media (max-width: 560px) {
+    .switch { bottom: 20px; gap: 0; padding: 5px; max-width: calc(100vw - 92px); }
+    .switch button { padding: 8px 9px; font-size: 10.5px; letter-spacing: 0; }
+    .switch button i { width: 7px; height: 7px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+  <iframe id="stage" src="./v4/ice.html" title="树" allow="autoplay; fullscreen"></iframe>
+
+  <div class="switch" role="group" aria-label="切换树">
+    <button type="button" data-src="./v4/ice.html"     data-key="blue"  style="--c:#9cdEFF">冰晶回旋</button>
+    <button type="button" data-src="./v4/lantern.html" data-key="green" style="--c:#7fd8b0">平安夜灯火</button>
+    <button type="button" data-src="./v4/rose.html"    data-key="pink"  style="--c:#f2b8c6">玫瑰星愿</button>
+  </div>
+
+  <span class="hint">按 1 / 2 / 3 切换</span>
+
+  <script>
+  (function () {
+    var stage = document.getElementById('stage');
+    var btns = [].slice.call(document.querySelectorAll('.switch button'));
+    var KEY = 'three-trees-last';
+    var current = 'blue';
+
+    function select(key, animate) {
+      var b = btns.filter(function (x) { return x.getAttribute('data-key') === key; })[0] || btns[0];
+      current = b.getAttribute('data-key');
+      btns.forEach(function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+        x.setAttribute('tabindex', x === b ? '0' : '-1');
+      });
+      if (stage.getAttribute('src') !== b.getAttribute('data-src')) {
+        stage.style.opacity = '0';
+        stage.src = b.getAttribute('data-src');
+      }
+      try { localStorage.setItem(KEY, current); } catch (e) {}
+    }
+
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
+    });
+
+    stage.addEventListener('load', function () {
+      stage.style.transition = 'opacity .5s';
+      stage.style.opacity = '1';
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '1') select('blue');
+      if (e.key === '2') select('green');
+      if (e.key === '3') select('pink');
+    });
+
+    /* 记住上次选的树 */
+    var last = null;
+    try { last = localStorage.getItem(KEY); } catch (e) {}
+    select(last && ['blue','green','pink'].indexOf(last) > -1 ? last : 'blue');
+  })();
+  </script>
+</body>
+</html>
