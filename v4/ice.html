@@ -17,6 +17,11 @@
 愿你心里那件小小的事，
 也在某个不被注意的夜里，悄悄亮起来。` // 信件正文，在两个反引号之间填写，回车和空行都会保留
     };
+    /* READ_LETTER_OVERRIDE: 允许外层页面通过 localStorage 覆盖信件正文 */
+    try {
+      const __ov = localStorage.getItem('three-trees-letter-ice');
+      if (__ov && __ov.trim()) SETTINGS.letter = __ov;
+    } catch (e) {}
   </script>
   <style>
     :root { color-scheme: dark; background: #050d17; }
