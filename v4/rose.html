@@ -18,6 +18,11 @@
 愿你想念的那个人，
 此刻也在往你的方向看。` // 信件正文，在两个反引号之间填写，回车和空行都会保留
     };
+    /* READ_LETTER_OVERRIDE: 允许外层页面通过 localStorage 覆盖信件正文 */
+    try {
+      const __ov = localStorage.getItem('three-trees-letter-rose');
+      if (__ov && __ov.trim()) SETTINGS.letter = __ov;
+    } catch (e) {}
   </script>
   <style>
     :root { color-scheme: dark; background: #100812; }
