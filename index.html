@@ -78,16 +78,32 @@
   .switch button[aria-pressed="true"] i { opacity: 1; transform: scale(1.15); }
 
   .hint {
-    position: fixed; right: 22px; bottom: 34px; z-index: 9;
-    font-size: 10px; letter-spacing: .18em; color: rgba(150,168,170,.55);
-    pointer-events: none; user-select: none;
+    position: fixed; left: 22px; bottom: 58px; z-index: 9;
+    font-size: 10px; letter-spacing: .16em; color: rgba(164,181,182,.72);
+    pointer-events: none; user-select: none; white-space: nowrap;
   }
+
+  /* 轻提示：回到第一棵 */
+  #toast {
+    position: fixed; left: 50%; bottom: 88px; z-index: 20;
+    transform: translateX(-50%) translateY(8px);
+    padding: 8px 18px; border-radius: 999px; white-space: nowrap;
+    font-size: 11px; letter-spacing: .2em; color: #f0e7cf;
+    background: rgba(11,19,27,.85); border: 1px solid rgba(228,201,142,.3);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 14px 40px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .32s ease, transform .32s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   @media (max-width: 560px) {
     .switch { bottom: 20px; gap: 0; padding: 5px; max-width: calc(100vw - 92px); }
     .switch button { padding: 8px 9px; font-size: 10.5px; letter-spacing: 0; }
     .switch button i { width: 7px; height: 7px; }
-    .hint { display: none; }
+    .credit { left: 16px; top: 16px; bottom: auto; font-size: 9px; }
+    .hint { left: 16px; top: 34px; bottom: auto; font-size: 9px; letter-spacing: .06em; }
+    #toast { bottom: 78px; font-size: 10px; padding: 7px 14px; letter-spacing: .12em; }
   }
 
   .switch .sep { width: 1px; height: 18px; align-self: center; margin: 0 4px; background: rgba(228,201,142,.18); }
@@ -146,7 +162,9 @@
   <div class="vignette" aria-hidden="true"></div>
   <span class="credit">✳ <b>星愿圣诞</b> · 三棵树</span>
 
-  <span class="hint">按 1 / 2 / 3 切换</span>
+  <span class="hint">双击回到第一棵 · 按 1 / 2 / 3 切换</span>
+
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
   (function () {
@@ -173,17 +191,98 @@
       b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
     });
 
+    /* ── 双击回到第一棵（冰晶回旋） ── */
+    var toastEl = document.getElementById('toast');
+    var toastTimer = 0;
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+    }
+
+    function isUI(el) {
+      while (el && el.nodeType === 1) {
+        var tag = el.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+        if (tag === 'BUTTON' || tag === 'A' || (el.getAttribute && el.getAttribute('role') === 'button')) {
+          /* 树页有一层铺满全屏的交互按钮（#surface），那是背景，不是控件 */
+          var r = el.getBoundingClientRect();
+          var w = el.ownerDocument.defaultView || window;
+          var vw = w.innerWidth || 1, vh = w.innerHeight || 1;
+          if (r.width * r.height < vw * vh * 0.5) return true;
+        }
+        el = el.parentNode;
+      }
+      return false;
+    }
+
+    var lastHome = 0;
+    function goHome() {
+      var now = Date.now();
+      /* 触摸双击与浏览器 dblclick 会同时到达，节流保证一次只算一下 */
+      if (now - lastHome < 800) return;
+      lastHome = now;
+      if (current === 'blue') { showToast('已经是第一棵 · 冰晶回旋'); return; }
+      select('blue');
+      showToast('回到第一棵 · 冰晶回旋');
+    }
+
+    /* 树在 iframe 里，双击不会冒泡到外层 —— 同源注入一份监听 */
+    function bindDbl(doc) {
+      if (!doc || doc.__ttDbl) return;
+      doc.__ttDbl = true;
+      doc.addEventListener('dblclick', function (e) {
+        if (isUI(e.target)) return;
+        goHome();
+      }, true);
+
+      /* 移动端：手写双击（两次轻点，300ms 内、位移小于 40px） */
+      var lastTap = 0, lx = 0, ly = 0;
+      doc.addEventListener('touchend', function (e) {
+        var t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        if (isUI(e.target)) { lastTap = 0; return; }
+        var now = Date.now();
+        if (now - lastTap < 420 && Math.abs(t.clientX - lx) < 40 && Math.abs(t.clientY - ly) < 40) {
+          lastTap = 0; goHome();
+        } else {
+          lastTap = now; lx = t.clientX; ly = t.clientY;
+        }
+      }, true);
+    }
+
+    function bindStage() {
+      try {
+        var d = stage.contentWindow && stage.contentWindow.document;
+        if (d && d.body) bindDbl(d);
+      } catch (err) { /* 跨域时静默：外层区域仍可双击 */ }
+    }
+
+    /* 外层（树以外的区域）也支持 */
+    document.addEventListener('dblclick', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.switch, dialog')) return;
+      if (isUI(e.target)) return;
+      goHome();
+    }, true);
+
     var boot = document.getElementById('boot');
     var booted = false;
     function finishBoot() {
-      if (booted || !boot) return;
-      booted = true;
-      stage.style.transition = 'opacity .5s';
-      stage.style.opacity = '1';
-      boot.classList.add('gone');
-      setTimeout(function () { if (boot && boot.parentNode) boot.parentNode.removeChild(boot); }, 900);
+      if (!boot) return;
+      if (!booted) {
+        booted = true;
+        boot.classList.add('gone');
+        setTimeout(function () { if (boot && boot.parentNode) boot.parentNode.removeChild(boot); }, 900);
+      }
     }
-    stage.addEventListener('load', function () { finishBoot(); });
+    stage.addEventListener('load', function () {
+      stage.style.transition = 'opacity .45s';
+      stage.style.opacity = '1';
+      finishBoot();
+      bindStage();
+    });
     /* 兜底：iframe 万一加载失败也不要把整页挡死 */
     setTimeout(finishBoot, 6000);
 
@@ -252,6 +351,15 @@
     var last = null;
     try { last = localStorage.getItem(KEY); } catch (e) {}
     select(last && ['blue','green','pink'].indexOf(last) > -1 ? last : 'blue');
+
+    /* iframe 已被缓存加载完时，load 事件可能已错过 —— 补一次 */
+    try {
+      if (stage.contentDocument && stage.contentDocument.body) {
+        stage.style.opacity = '1';
+        finishBoot();
+        bindStage();
+      }
+    } catch (e) {}
   })();
   </script>
 </body>
