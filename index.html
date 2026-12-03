@@ -4,6 +4,22 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#050d17" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="三棵树" />
+<link rel="canonical" href="https://pxy668.github.io/three-trees/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="星愿圣诞" />
+<meta property="og:title" content="三棵树 · 冰晶回旋 / 平安夜灯火 / 玫瑰星愿" />
+<meta property="og:description" content="雪夜里的三棵树，各有各的星火。点开树上那枚雪花，会有一封写给你的信。" />
+<meta property="og:url" content="https://pxy668.github.io/three-trees/" />
+<meta property="og:image" content="https://pxy668.github.io/three-trees/share.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="三棵树 · 星愿圣诞" />
+<meta name="twitter:description" content="雪夜里的三棵树，各有各的星火。" />
+<meta name="twitter:image" content="https://pxy668.github.io/three-trees/share.jpg" />
 <title>三棵树</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23e4c98e' d='m20 2 5 12 13 1-10 9 3 13-11-7-11 7 3-13L2 15l13-1z'/%3E%3C/svg%3E" />
 <style>
@@ -11,6 +27,31 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; background: #050d17; overflow: hidden;
     font-family: "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif; }
+
+  /* 开场 */
+  #boot { position: fixed; inset: 0; z-index: 60; background: #050d17;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    color: #b8ad8d; font-size: 12px; letter-spacing: .3em; transition: opacity .8s ease; }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  #boot .bs { font-size: 26px; color: #e4c98e; animation: bootPulse 2.4s ease-in-out infinite;
+    filter: drop-shadow(0 0 18px rgba(228,201,142,.55)); }
+  @keyframes bootPulse { 0%,100%{opacity:.45;transform:scale(.94)} 50%{opacity:1;transform:scale(1.06)} }
+  #boot .bl { width: 148px; height: 1px; position: relative; overflow: hidden;
+    background: linear-gradient(90deg,transparent,rgba(228,201,142,.35),transparent); }
+  #boot .bl::after { content:""; position:absolute; inset:0; background:#e4c98e;
+    transform: translateX(-100%); animation: bootLine 1.9s ease-in-out infinite; }
+  @keyframes bootLine { 0%{transform:translateX(-100%)} 65%,100%{transform:translateX(100%)} }
+
+  /* 暗角：让树更聚焦 */
+  .vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse at 55% 48%, transparent 44%, rgba(3,7,11,.55) 100%); }
+
+  /* 页脚署名 */
+  .credit { position: fixed; left: 22px; bottom: 34px; z-index: 9;
+    font-size: 10px; letter-spacing: .2em; color: rgba(150,168,170,.45);
+    pointer-events: none; user-select: none; }
+  .credit b { color: #c9b98f; font-weight: 400; }
+  @media (max-width: 560px) { .credit { left: 16px; bottom: 22px; font-size: 9px; } }
 
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #050d17; }
 
@@ -73,6 +114,12 @@
 </style>
 </head>
 <body>
+  <div id="boot">
+    <span class="bs">✦</span>
+    <span>正在点亮三棵树</span>
+    <div class="bl"></div>
+  </div>
+
   <iframe id="stage" src="./v4/ice.html" title="树" allow="autoplay; fullscreen"></iframe>
 
   <div class="switch" role="group" aria-label="切换树">
@@ -95,6 +142,9 @@
       <button type="button" class="primary" id="ld-save">保存</button>
     </div>
   </dialog>
+
+  <div class="vignette" aria-hidden="true"></div>
+  <span class="credit">✳ <b>星愿圣诞</b> · 三棵树</span>
 
   <span class="hint">按 1 / 2 / 3 切换</span>
 
@@ -123,10 +173,19 @@
       b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
     });
 
-    stage.addEventListener('load', function () {
+    var boot = document.getElementById('boot');
+    var booted = false;
+    function finishBoot() {
+      if (booted || !boot) return;
+      booted = true;
       stage.style.transition = 'opacity .5s';
       stage.style.opacity = '1';
-    });
+      boot.classList.add('gone');
+      setTimeout(function () { if (boot && boot.parentNode) boot.parentNode.removeChild(boot); }, 900);
+    }
+    stage.addEventListener('load', function () { finishBoot(); });
+    /* 兜底：iframe 万一加载失败也不要把整页挡死 */
+    setTimeout(finishBoot, 6000);
 
     document.addEventListener('keydown', function (e) {
       if (e.key === '1') select('blue');
@@ -137,21 +196,21 @@
     /* ── 改信件：本机保存，实时生效 ── */
     var LETTER_KEY = { blue: 'three-trees-letter-ice', green: 'three-trees-letter-lantern', pink: 'three-trees-letter-rose' };
     var DEFAULT_TEXT = {
-      blue: '今夜的风把星星吹得很低，
+      blue: `今夜的风把星星吹得很低，
 落在松枝上，就成了一树的光。
 
 愿你心里那件小小的事，
-也在某个不被注意的夜里，悄悄亮起来。',
-      green: '今夜的风把星星吹得很低，
+也在某个不被注意的夜里，悄悄亮起来。`,
+      green: `今夜的风把星星吹得很低，
 落在松枝上，就成了一树的光。
 
 愿你心里那件小小的事，
-也在某个不被注意的夜里，悄悄亮起来。',
-      pink: '今夜的风把星星吹得很低，
+也在某个不被注意的夜里，悄悄亮起来。`,
+      pink: `今夜的风把星星吹得很低，
 落在松枝上，就成了一树的光。
 
 愿你心里那件小小的事，
-也在某个不被注意的夜里，悄悄亮起来。'
+也在某个不被注意的夜里，悄悄亮起来。`
     };
     var dlg = document.getElementById('letter-dialog');
     var ta = document.getElementById('letter-text');
