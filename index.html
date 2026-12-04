@@ -77,43 +77,29 @@
   .switch button[aria-pressed="true"] { color: #f0e7cf; background: rgba(228,201,142,.12); }
   .switch button[aria-pressed="true"] i { opacity: 1; transform: scale(1.15); }
 
-  /* 左下提示：停在第二/三棵时可点回去 */
-  .hint {
-    position: fixed; left: 22px; bottom: 58px; z-index: 9;
-    padding: 0; border: 0; background: none; font: inherit;
-    font-size: 10px; letter-spacing: .16em; color: rgba(164,181,182,.72);
-    user-select: none; white-space: nowrap; pointer-events: none;
-    transition: color .25s, opacity .2s;
-  }
-  .hint.can-click { pointer-events: auto; cursor: pointer; color: rgba(228,201,142,.85); }
-  .hint.can-click:hover { color: #f7ecd0; text-shadow: 0 0 12px rgba(228,201,142,.45); }
-  .hint.can-click:active { opacity: .55; }
-  .hint:focus-visible { outline: 1px solid rgba(228,201,142,.5); outline-offset: 4px; border-radius: 4px; }
-
-  /* 轻提示：回到第一棵（可点） */
+  /* 回到第一棵：唯一的可点按钮（停在第二/三棵时常驻） */
   #toast {
     position: fixed; left: 50%; bottom: 88px; z-index: 20;
-    transform: translateX(-50%) translateY(8px);
-    padding: 8px 18px; border-radius: 999px; white-space: nowrap;
-    font: inherit; font-size: 11px; letter-spacing: .2em; color: #f0e7cf;
-    background: rgba(11,19,27,.85); border: 1px solid rgba(228,201,142,.3);
+    transform: translateX(-50%) translateY(10px);
+    padding: 9px 20px; border-radius: 999px; white-space: nowrap;
+    font: inherit; font-size: 11px; letter-spacing: .18em; color: #f0e7cf;
+    background: rgba(11,19,27,.86); border: 1px solid rgba(228,201,142,.32);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 14px 40px rgba(0,0,0,.5);
     opacity: 0; pointer-events: none; cursor: pointer;
-    transition: opacity .32s ease, transform .32s ease, border-color .25s, background .25s;
+    transition: opacity .3s ease, transform .3s ease, border-color .25s, background .25s, color .25s;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
-  #toast.show:hover { border-color: rgba(228,201,142,.62); background: rgba(17,27,37,.94); }
+  #toast.show:hover { border-color: rgba(228,201,142,.7); background: rgba(18,29,40,.95); color: #fff6e0; }
   #toast.show:active { transform: translateX(-50%) translateY(1px) scale(.985); }
-  #toast:focus-visible { outline: 1px solid rgba(228,201,142,.6); outline-offset: 3px; }
+  #toast:focus-visible { outline: 1px solid rgba(228,201,142,.65); outline-offset: 3px; }
 
   @media (max-width: 560px) {
     .switch { bottom: 20px; gap: 0; padding: 5px; max-width: calc(100vw - 92px); }
     .switch button { padding: 8px 9px; font-size: 10.5px; letter-spacing: 0; }
     .switch button i { width: 7px; height: 7px; }
     .credit { left: 16px; top: 13px; bottom: auto; font-size: 9px; }
-    .hint { left: 12px; top: 31px; bottom: auto; font-size: 9px; letter-spacing: .06em; padding: 6px 4px; }
-    #toast { bottom: 84px; font-size: 10px; padding: 7px 14px; letter-spacing: .12em; }
+    #toast { bottom: 84px; font-size: 10px; padding: 8px 15px; letter-spacing: .1em; }
   }
 
   .switch .sep { width: 1px; height: 18px; align-self: center; margin: 0 4px; background: rgba(228,201,142,.18); }
@@ -172,8 +158,6 @@
   <div class="vignette" aria-hidden="true"></div>
   <span class="credit">✳ <b>星愿圣诞</b> · 三棵树</span>
 
-  <button type="button" class="hint" id="hint">双击回第一棵 · 按 1 / 2 / 3 切换</button>
-
   <button type="button" id="toast" aria-live="polite"></button>
 
   <script>
@@ -183,7 +167,7 @@
     var KEY = 'three-trees-last';
     var current = 'blue';
 
-    function select(key, showTip) {
+    function select(key) {
       var b = btns.filter(function (x) { return x.getAttribute('data-key') === key; })[0] || btns[0];
       current = b.getAttribute('data-key');
       btns.forEach(function (x) {
@@ -195,33 +179,33 @@
         stage.src = b.getAttribute('data-src');
       }
       try { localStorage.setItem(KEY, current); } catch (e) {}
-      syncHint();
-      if (showTip && current !== 'blue') showToast('← 回到第一棵 · 冰晶回旋', 3200);
+      syncReturn();
     }
 
     btns.forEach(function (b) {
-      b.addEventListener('click', function () { select(b.getAttribute('data-key'), true); });
+      b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
     });
 
-    /* ── 双击回到第一棵（冰晶回旋） ── */
+    /* ── 回到第一棵：一枚可点的胶囊（非第一棵时常驻） ── */
     var toastEl = document.getElementById('toast');
-    var hintEl = document.getElementById('hint');
     var toastTimer = 0;
     function showToast(msg, ms) {
       if (!toastEl) return;
+      clearTimeout(toastTimer);
       toastEl.textContent = msg;
       toastEl.classList.add('show');
+      /* ms 为 0 / 不传 = 常驻，不自动收起 */
+      if (ms) toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms);
+    }
+    function hideToast() {
+      if (!toastEl) return;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 1700);
+      toastEl.classList.remove('show');
     }
 
-    /* 左下提示：停在第二/三棵时变成可点的返回入口 */
-    function syncHint() {
-      if (!hintEl) return;
-      var home = current === 'blue';
-      hintEl.classList.toggle('can-click', !home);
-      hintEl.textContent = home ? '双击回第一棵 · 按 1 / 2 / 3 切换' : '← 点这里回第一棵';
-      hintEl.setAttribute('aria-label', home ? '双击页面可回到第一棵' : '回到第一棵');
+    function syncReturn() {
+      if (current === 'blue') hideToast();
+      else showToast('← 回到第一棵 · 冰晶回旋');
     }
 
     function isUI(el) {
@@ -246,21 +230,16 @@
       /* 触摸双击与浏览器 dblclick 会同时到达，节流保证一次只算一下 */
       if (!force && now - lastHome < 800) return;
       lastHome = now;
-      if (current === 'blue') { showToast('已经是第一棵 · 冰晶回旋'); return; }
+      if (current === 'blue') { showToast('已经是第一棵 · 冰晶回旋', 1600); return; }
       select('blue');
-      showToast('← 回到第一棵 · 冰晶回旋', 3200);
+      showToast('已回到第一棵 · 冰晶回旋', 1700);
     }
 
-    /* 提示本身也能点：点胶囊 / 点左下提示都回第一棵 */
+    /* 胶囊自己就是按钮：点它回第一棵 */
     if (toastEl) {
       toastEl.addEventListener('click', function () {
-        if (current === 'blue') { showToast('已回到第一棵 · 冰晶回旋'); return; }
+        if (current === 'blue') { hideToast(); return; }
         goHome(true);
-      });
-    }
-    if (hintEl) {
-      hintEl.addEventListener('click', function () {
-        if (hintEl.classList.contains('can-click')) goHome(true);
       });
     }
 
@@ -322,9 +301,9 @@
     setTimeout(finishBoot, 6000);
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === '1') select('blue', true);
-      if (e.key === '2') select('green', true);
-      if (e.key === '3') select('pink', true);
+      if (e.key === '1') select('blue');
+      if (e.key === '2') select('green');
+      if (e.key === '3') select('pink');
     });
 
     /* ── 改信件：本机保存，实时生效 ── */
