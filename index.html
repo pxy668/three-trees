@@ -123,6 +123,43 @@
     cursor: pointer; border: 1px solid rgba(228,201,142,.28); background: transparent; color: #cfc4a8; }
   .ld-actions button.primary { background: var(--gold); border-color: var(--gold); color: #201809; font-weight: 600; }
   .ld-actions button:hover { border-color: rgba(228,201,142,.6); }
+
+  /* AI 定制款标识 + 定制说明 */
+  .custom-entry {
+    position: fixed; top: 16px; right: 16px; z-index: 12;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 10px; letter-spacing: .16em;
+    color: rgba(228,201,142,.82);
+    border: 1px solid rgba(228,201,142,.22);
+    background: rgba(9,16,24,.55);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: color .25s, border-color .25s, background .25s;
+  }
+  .custom-entry:hover { color: #f7ecd0; border-color: rgba(228,201,142,.55); background: rgba(16,25,34,.82); }
+  .custom-entry:focus-visible { outline: 1px solid rgba(228,201,142,.6); outline-offset: 3px; }
+
+  #custom-dialog { width: min(520px, 92vw); border: 1px solid rgba(228,201,142,.28); border-radius: 14px;
+    background: #0a1219; color: #e6e0cf; padding: 0; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  #custom-dialog::backdrop { background: rgba(2,6,10,.72); backdrop-filter: blur(6px); }
+  #custom-dialog .ld-head { font-size: 13.5px; }
+  #custom-dialog .ld-head small { font-size: 10.5px; }
+  .cd-list { list-style: none; margin: 0; padding: 8px 20px 12px; display: flex; flex-direction: column; gap: 15px; }
+  .cd-list li { font-size: 13.5px; line-height: 1.78; color: #bfbaa9; }
+  .cd-list b { display: block; margin-bottom: 3px; font-weight: 400; font-size: 11px; letter-spacing: .14em; color: #e4c98e; }
+  .cd-ask { margin: 0 20px 12px; font-size: 12.5px; letter-spacing: .04em; color: rgba(228,201,142,.8); }
+  .cd-contact { display: flex; align-items: center; gap: 10px; margin: 4px 18px 18px;
+    padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(228,201,142,.2); background: rgba(228,201,142,.05); }
+  .cd-contact span { font-size: 10px; letter-spacing: .14em; color: #7f9298; }
+  .cd-contact b { flex: 1; font-weight: 400; font-size: 13px; letter-spacing: .06em; color: #f0e7cf;
+    user-select: all; -webkit-user-select: all; cursor: text; }
+  .cd-contact button { border: 1px solid rgba(228,201,142,.3); background: transparent; color: #d8ccab;
+    font: inherit; font-size: 10.5px; letter-spacing: .1em; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: border-color .25s, color .25s; }
+  .cd-contact button:hover { border-color: rgba(228,201,142,.6); color: #fff6e0; }
+  @media (max-width: 560px) {
+    .custom-entry { top: 12px; right: 12px; font-size: 9px; padding: 6px 10px; letter-spacing: .1em; }
+  }
 </style>
 </head>
 <body>
@@ -152,6 +189,28 @@
     <div class="ld-actions">
       <button type="button" id="ld-reset">恢复默认</button>
       <button type="button" class="primary" id="ld-save">保存</button>
+    </div>
+  </dialog>
+
+  <button type="button" class="custom-entry" id="custom-entry">✦ AI 定制款</button>
+
+  <dialog id="custom-dialog" aria-label="AI 定制款">
+    <div class="ld-head">
+      <div>AI 定制款<small>这三棵树，是按你的故事重做的</small></div>
+      <button type="button" id="cd-close" aria-label="关闭">×</button>
+    </div>
+    <ul class="cd-list">
+      <li><b>树种与配色</b>冰晶回旋 / 平安夜灯火 / 玫瑰星愿，也可以换成你的色系。</li>
+      <li><b>文字与信</b>署名、祝福语、每棵树写给谁的那几句话。</li>
+      <li><b>照片与回忆</b>把你们的照片挂上树（可选）。</li>
+      <li><b>交付</b>一个独立链接 + 源文件，可以绑自己的域名。</li>
+    </ul>
+    <p class="cd-ask">想要一个只属于你的版本？发我一句话就行。</p>
+    <!-- 替换这里：把 YOUR_WECHAT_ID 换成你的微信号；想放二维码可改成 <img src="./wechat.png" alt="微信二维码" style="height:110px;border-radius:8px"> -->
+    <div class="cd-contact">
+      <span>微信咨询</span>
+      <b id="cd-wechat">YOUR_WECHAT_ID</b>
+      <button type="button" id="cd-copy">复制</button>
     </div>
   </dialog>
 
@@ -359,6 +418,53 @@
     });
     ta.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('ld-save').click(); }
+    });
+
+    /* ── AI 定制款说明 ── */
+    var cdDlg = document.getElementById('custom-dialog');
+    var cdEntry = document.getElementById('custom-entry');
+    cdEntry.addEventListener('click', function () {
+      if (cdDlg.showModal) cdDlg.showModal(); else cdDlg.setAttribute('open', '');
+    });
+    document.getElementById('cd-close').addEventListener('click', function () { cdDlg.close(); });
+    cdDlg.addEventListener('click', function (e) {
+      /* 点遮罩关闭：dialog 自身被点到时才处理 */
+      if (e.target === cdDlg) cdDlg.close();
+    });
+
+    var copyBtn = document.getElementById('cd-copy');
+    var wechatEl = document.getElementById('cd-wechat');
+    function legacyCopy(txt) {
+      try {
+        var t = document.createElement('textarea');
+        t.value = txt;
+        t.setAttribute('readonly', '');
+        t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(t);
+        t.select(); t.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(t);
+        return ok;
+      } catch (e) { return false; }
+    }
+    copyBtn.addEventListener('click', function () {
+      var txt = wechatEl.textContent.trim();
+      var done = function (ok) {
+        copyBtn.textContent = ok ? '已复制' : '已选中';
+        setTimeout(function () { copyBtn.textContent = '复制'; }, 1600);
+        if (!ok) {
+          /* 兜底：至少把号码选中，方便手动复制 */
+          try {
+            var r = document.createRange(); r.selectNodeContents(wechatEl);
+            var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+          } catch (e) {}
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(legacyCopy(txt)); });
+      } else {
+        done(legacyCopy(txt));
+      }
     });
 
     /* 记住上次选的树 */
