@@ -77,33 +77,43 @@
   .switch button[aria-pressed="true"] { color: #f0e7cf; background: rgba(228,201,142,.12); }
   .switch button[aria-pressed="true"] i { opacity: 1; transform: scale(1.15); }
 
+  /* 左下提示：停在第二/三棵时可点回去 */
   .hint {
     position: fixed; left: 22px; bottom: 58px; z-index: 9;
+    padding: 0; border: 0; background: none; font: inherit;
     font-size: 10px; letter-spacing: .16em; color: rgba(164,181,182,.72);
-    pointer-events: none; user-select: none; white-space: nowrap;
+    user-select: none; white-space: nowrap; pointer-events: none;
+    transition: color .25s, opacity .2s;
   }
+  .hint.can-click { pointer-events: auto; cursor: pointer; color: rgba(228,201,142,.85); }
+  .hint.can-click:hover { color: #f7ecd0; text-shadow: 0 0 12px rgba(228,201,142,.45); }
+  .hint.can-click:active { opacity: .55; }
+  .hint:focus-visible { outline: 1px solid rgba(228,201,142,.5); outline-offset: 4px; border-radius: 4px; }
 
-  /* 轻提示：回到第一棵 */
+  /* 轻提示：回到第一棵（可点） */
   #toast {
     position: fixed; left: 50%; bottom: 88px; z-index: 20;
     transform: translateX(-50%) translateY(8px);
     padding: 8px 18px; border-radius: 999px; white-space: nowrap;
-    font-size: 11px; letter-spacing: .2em; color: #f0e7cf;
+    font: inherit; font-size: 11px; letter-spacing: .2em; color: #f0e7cf;
     background: rgba(11,19,27,.85); border: 1px solid rgba(228,201,142,.3);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 14px 40px rgba(0,0,0,.5);
-    opacity: 0; pointer-events: none;
-    transition: opacity .32s ease, transform .32s ease;
+    opacity: 0; pointer-events: none; cursor: pointer;
+    transition: opacity .32s ease, transform .32s ease, border-color .25s, background .25s;
   }
-  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  #toast.show:hover { border-color: rgba(228,201,142,.62); background: rgba(17,27,37,.94); }
+  #toast.show:active { transform: translateX(-50%) translateY(1px) scale(.985); }
+  #toast:focus-visible { outline: 1px solid rgba(228,201,142,.6); outline-offset: 3px; }
 
   @media (max-width: 560px) {
     .switch { bottom: 20px; gap: 0; padding: 5px; max-width: calc(100vw - 92px); }
     .switch button { padding: 8px 9px; font-size: 10.5px; letter-spacing: 0; }
     .switch button i { width: 7px; height: 7px; }
-    .credit { left: 16px; top: 16px; bottom: auto; font-size: 9px; }
-    .hint { left: 16px; top: 34px; bottom: auto; font-size: 9px; letter-spacing: .06em; }
-    #toast { bottom: 78px; font-size: 10px; padding: 7px 14px; letter-spacing: .12em; }
+    .credit { left: 16px; top: 13px; bottom: auto; font-size: 9px; }
+    .hint { left: 12px; top: 31px; bottom: auto; font-size: 9px; letter-spacing: .06em; padding: 6px 4px; }
+    #toast { bottom: 84px; font-size: 10px; padding: 7px 14px; letter-spacing: .12em; }
   }
 
   .switch .sep { width: 1px; height: 18px; align-self: center; margin: 0 4px; background: rgba(228,201,142,.18); }
@@ -162,9 +172,9 @@
   <div class="vignette" aria-hidden="true"></div>
   <span class="credit">✳ <b>星愿圣诞</b> · 三棵树</span>
 
-  <span class="hint">双击回到第一棵 · 按 1 / 2 / 3 切换</span>
+  <button type="button" class="hint" id="hint">双击回第一棵 · 按 1 / 2 / 3 切换</button>
 
-  <div id="toast" role="status" aria-live="polite"></div>
+  <button type="button" id="toast" aria-live="polite"></button>
 
   <script>
   (function () {
@@ -173,7 +183,7 @@
     var KEY = 'three-trees-last';
     var current = 'blue';
 
-    function select(key, animate) {
+    function select(key, showTip) {
       var b = btns.filter(function (x) { return x.getAttribute('data-key') === key; })[0] || btns[0];
       current = b.getAttribute('data-key');
       btns.forEach(function (x) {
@@ -185,21 +195,33 @@
         stage.src = b.getAttribute('data-src');
       }
       try { localStorage.setItem(KEY, current); } catch (e) {}
+      syncHint();
+      if (showTip && current !== 'blue') showToast('← 回到第一棵 · 冰晶回旋', 3200);
     }
 
     btns.forEach(function (b) {
-      b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
+      b.addEventListener('click', function () { select(b.getAttribute('data-key'), true); });
     });
 
     /* ── 双击回到第一棵（冰晶回旋） ── */
     var toastEl = document.getElementById('toast');
+    var hintEl = document.getElementById('hint');
     var toastTimer = 0;
-    function showToast(msg) {
+    function showToast(msg, ms) {
       if (!toastEl) return;
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 1700);
+    }
+
+    /* 左下提示：停在第二/三棵时变成可点的返回入口 */
+    function syncHint() {
+      if (!hintEl) return;
+      var home = current === 'blue';
+      hintEl.classList.toggle('can-click', !home);
+      hintEl.textContent = home ? '双击回第一棵 · 按 1 / 2 / 3 切换' : '← 点这里回第一棵';
+      hintEl.setAttribute('aria-label', home ? '双击页面可回到第一棵' : '回到第一棵');
     }
 
     function isUI(el) {
@@ -219,14 +241,27 @@
     }
 
     var lastHome = 0;
-    function goHome() {
+    function goHome(force) {
       var now = Date.now();
       /* 触摸双击与浏览器 dblclick 会同时到达，节流保证一次只算一下 */
-      if (now - lastHome < 800) return;
+      if (!force && now - lastHome < 800) return;
       lastHome = now;
       if (current === 'blue') { showToast('已经是第一棵 · 冰晶回旋'); return; }
       select('blue');
-      showToast('回到第一棵 · 冰晶回旋');
+      showToast('← 回到第一棵 · 冰晶回旋', 3200);
+    }
+
+    /* 提示本身也能点：点胶囊 / 点左下提示都回第一棵 */
+    if (toastEl) {
+      toastEl.addEventListener('click', function () {
+        if (current === 'blue') { showToast('已回到第一棵 · 冰晶回旋'); return; }
+        goHome(true);
+      });
+    }
+    if (hintEl) {
+      hintEl.addEventListener('click', function () {
+        if (hintEl.classList.contains('can-click')) goHome(true);
+      });
     }
 
     /* 树在 iframe 里，双击不会冒泡到外层 —— 同源注入一份监听 */
@@ -287,9 +322,9 @@
     setTimeout(finishBoot, 6000);
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === '1') select('blue');
-      if (e.key === '2') select('green');
-      if (e.key === '3') select('pink');
+      if (e.key === '1') select('blue', true);
+      if (e.key === '2') select('green', true);
+      if (e.key === '3') select('pink', true);
     });
 
     /* ── 改信件：本机保存，实时生效 ── */
