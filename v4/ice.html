@@ -1880,55 +1880,7 @@ startPlayer();
 
   // 曲目：带 src 的是外部 CC0 录音（真实乐器/编曲），否则用下面的合成器演奏
   var SONGS = [
-    { name: 'Cheerful Christmas', src: '../music/cheerful-christmas.mp3' },
-    { name: 'Snowing Time', src: '../music/snowing-time.mp3' },
-    { name: 'Happy Lullaby', src: '../music/happy-lullaby.mp3' },
-    {
-      name: 'Jingle Bells',
-      bpm: 158,
-      seq: (
-        'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 ' +
-        'E4:1 G4:1 C4:1 D4:1 E4:4 ' +
-        'F4:1 F4:1 F4:1 F4:1 F4:1 E4:1 E4:1 E4:1 ' +
-        'E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 ' +
-        'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 ' +
-        'E4:1 G4:1 C4:1 D4:1 E4:4 ' +
-        'F4:1 F4:1 F4:1 F4:1 F4:1 E4:1 E4:1 E4:1 ' +
-        'G4:1 G4:1 F4:1 D4:1 C4:4 R:2'
-      ).trim().split(/\s+/)
-    },
-    {
-      name: 'Silent Night',
-      bpm: 92,
-      seq: (
-        'G4:2 A4:1 G4:2 E4:3 ' +
-        'G4:2 A4:1 G4:2 E4:3 ' +
-        'D5:2 D5:1 B4:3 ' +
-        'C5:2 C5:1 G4:3 ' +
-        'A4:2 A4:1 C5:2 B4:1 A4:2 ' +
-        'G4:2 A4:1 G4:2 E4:3 ' +
-        'A4:2 A4:1 C5:2 B4:1 A4:2 ' +
-        'G4:2 A4:1 G4:2 E4:3 ' +
-        'D5:2 D5:1 F5:2 D5:1 B4:2 ' +
-        'C5:2 E5:2 C5:3 ' +
-        'D5:2 D5:1 F5:2 D5:1 B4:2 ' +
-        'C5:2 E5:2 C5:3 R:2'
-      ).trim().split(/\s+/)
-    },
-    {
-      name: 'We Wish You',
-      bpm: 138,
-      seq: (
-        'D4:1 G4:1 G4:1 A4:1 G4:1 F#4:1 E4:2 ' +
-        'E4:1 A4:1 A4:1 B4:1 A4:1 G4:1 F#4:2 ' +
-        'D4:1 G4:1 G4:1 A4:1 G4:1 F#4:1 E4:2 ' +
-        'E4:1 D4:1 D4:1 E4:1 D4:1 R:1 G4:2 ' +
-        'D4:1 G4:1 G4:1 A4:1 G4:1 F#4:1 E4:2 ' +
-        'E4:1 A4:1 A4:1 B4:1 A4:1 G4:1 F#4:2 ' +
-        'D4:1 G4:1 G4:1 A4:1 G4:1 F#4:1 E4:2 ' +
-        'E4:1 D4:1 D4:1 E4:1 D4:1 R:1 G4:2 R:2'
-      ).trim().split(/\s+/)
-    }
+    { name: 'All I Want for Christmas', src: '../music/all-i-want-for-christmas-is-you.mp3' }
   ];
 
   var ctx = null;
@@ -2104,6 +2056,7 @@ startPlayer();
     'cursor:pointer;transition:background .15s,color .15s}',
     '#xmas-music-ui button:hover{background:rgba(255,255,255,.12)}',
     '#xmas-music-ui button:active{transform:scale(.94)}',
+    '#xmas-music-ui [data-act=\"next\"]{display:none}',
     '#xmas-music-ui [data-role="label"]{font-size:11px;opacity:.72;',
     'max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '@media (max-width:520px){#xmas-music-ui [data-role="label"]{display:none}}'
