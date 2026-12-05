@@ -1861,6 +1861,7 @@ startPlayer();
   window.__xmasMusicLoaded = true;
 
   var VOLUME = 0.12;
+  var AUDIO_VOLUME = 0.34;   // 外部录音的播放音量（0~1），比合成器略响一点
 
   // 音名 -> 半音偏移（C 为 0）
   var SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -1877,8 +1878,11 @@ startPlayer();
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  // 曲目：每个 token 是 "音名:拍数"，R 表示休止
+  // 曲目：带 src 的是外部 CC0 录音（真实乐器/编曲），否则用下面的合成器演奏
   var SONGS = [
+    { name: 'Cheerful Christmas', src: '../music/cheerful-christmas.mp3' },
+    { name: 'Snowing Time', src: '../music/snowing-time.mp3' },
+    { name: 'Happy Lullaby', src: '../music/happy-lullaby.mp3' },
     {
       name: 'Jingle Bells',
       bpm: 158,
@@ -1929,6 +1933,8 @@ startPlayer();
 
   var ctx = null;
   var master = null;
+  var audioEl = null;      // 外部录音的 <audio>（懒创建）
+  var audioFade = null;    // 音量渐变的定时器
   var songIdx = 0;
   var step = 0;
   var nextTime = 0;
@@ -1987,6 +1993,7 @@ startPlayer();
   function tick() {
     if (!ctx || !playing) return;
     var song = SONGS[songIdx];
+    if (!song || !song.seq) return;
     var beat = 60 / song.bpm;
     var guard = 0;
     while (nextTime < ctx.currentTime + 0.35 && guard++ < 64) {
@@ -2000,7 +2007,51 @@ startPlayer();
     }
   }
 
+  // 外部录音：用 <audio> 播放。真实编曲比合成器厚实，也是用户能听出"好"的关键
+  function startAudio(src) {
+    if (!audioEl) {
+      audioEl = new Audio();
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+    }
+    if (audioEl.getAttribute('data-src') !== src) {
+      audioEl.setAttribute('data-src', src);
+      audioEl.src = src;
+    }
+    playing = true;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (ctx && master) master.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+    try { audioEl.volume = 0; var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    fadeAudioIn();
+    render();
+  }
+
+  function fadeAudioIn() {
+    if (!audioEl) return;
+    if (audioFade) { clearInterval(audioFade); audioFade = null; }
+    audioFade = setInterval(function () {
+      if (!audioEl) { clearInterval(audioFade); audioFade = null; return; }
+      var v = audioEl.volume + 0.025;
+      if (v >= AUDIO_VOLUME) { audioEl.volume = AUDIO_VOLUME; clearInterval(audioFade); audioFade = null; }
+      else audioEl.volume = v;
+    }, 50);
+  }
+
+  function fadeAudioOut(cb) {
+    if (!audioEl) { if (cb) cb(); return; }
+    if (audioFade) { clearInterval(audioFade); audioFade = null; }
+    var v0 = audioEl.volume || AUDIO_VOLUME, steps = 0;
+    var iv = setInterval(function () {
+      steps++;
+      if (!audioEl) { clearInterval(iv); if (cb) cb(); return; }
+      audioEl.volume = Math.max(0, v0 * (1 - steps / 10));
+      if (steps >= 10) { clearInterval(iv); try { audioEl.pause(); } catch (e) {} if (cb) cb(); }
+    }, 40);
+  }
+
   function start() {
+    var cur = SONGS[songIdx];
+    if (cur && cur.src) { startAudio(cur.src); return; }
     if (!ensureContext()) return;
     if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
     if (playing) return;
@@ -2017,14 +2068,21 @@ startPlayer();
     playing = false;
     if (timer) { clearInterval(timer); timer = null; }
     if (ctx && master) master.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    if (audioEl && !audioEl.paused) fadeAudioOut();
     render();
   }
 
   function nextSong() {
-    songIdx = (songIdx + 1) % SONGS.length;
-    step = 0;
-    if (ctx) nextTime = ctx.currentTime + 0.08;
-    render();
+    if (timer) { clearInterval(timer); timer = null; }
+    if (ctx && master) master.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+    var go = function () {
+      playing = false;
+      songIdx = (songIdx + 1) % SONGS.length;
+      step = 0;
+      if (ctx) nextTime = ctx.currentTime + 0.08;
+      start();
+    };
+    if (audioEl && !audioEl.paused) fadeAudioOut(go); else go();
   }
 
   // ---------- 控件 ----------
@@ -2076,7 +2134,6 @@ startPlayer();
   btnNext.addEventListener('click', function (e) {
     e.stopPropagation();
     nextSong();
-    if (!playing) start();
   });
 
   // 首次用户手势启动（微信 / iOS 的硬性要求），点自己控件时不算
@@ -2093,7 +2150,7 @@ startPlayer();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if (timer) { clearInterval(timer); timer = null; }
-    } else if (playing && !timer) {
+    } else if (playing && !timer && !(SONGS[songIdx] && SONGS[songIdx].src)) {
       timer = setInterval(tick, 60);
       tick();
     }

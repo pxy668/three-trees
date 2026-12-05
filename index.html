@@ -169,7 +169,8 @@
     <div class="bl"></div>
   </div>
 
-  <iframe id="stage" src="./v4/ice.html" title="树" allow="autoplay; fullscreen"></iframe>
+  <!-- src 故意留空：由脚本在 select() 里带版本号写入，避免浏览器复用缓存的子树页面 -->
+  <iframe id="stage" title="树" allow="autoplay; fullscreen"></iframe>
 
   <div class="switch" role="group" aria-label="切换树">
     <button type="button" data-src="./v4/ice.html"     data-key="blue"  style="--c:#9cdEFF">冰晶回旋</button>
@@ -224,6 +225,8 @@
     var stage = document.getElementById('stage');
     var btns = [].slice.call(document.querySelectorAll('.switch button[data-key]'));
     var KEY = 'three-trees-last';
+    /* 子树页面版本号：改了 v4/*.html 就递增，避免浏览器复用缓存的 iframe */
+    var VER = '20261205a';
     var current = 'blue';
 
     function select(key) {
@@ -235,7 +238,8 @@
       });
       if (b.getAttribute('data-src') && stage.getAttribute('src') !== b.getAttribute('data-src')) {
         stage.style.opacity = '0';
-        stage.src = b.getAttribute('data-src');
+        var _src = b.getAttribute('data-src');
+        stage.src = _src + (_src.indexOf('?') < 0 ? '?' : '&') + 'v=' + VER;
       }
       try { localStorage.setItem(KEY, current); } catch (e) {}
       syncReturn();
