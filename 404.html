@@ -39,6 +39,10 @@
   }
   .btn:hover { background: rgba(228,201,142,.14); border-color: rgba(228,201,142,.8); }
   .btn:active { transform: scale(.98); }
+  .path { margin: 22px 0 0; padding: 7px 12px; border-radius: 6px; word-break: break-all;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: .02em;
+    color: rgba(158,176,180,.7); background: rgba(255,255,255,.035);
+    border: 1px solid rgba(228,201,142,.12); }
   .hint { margin: 20px 0 0; font-size: 10.5px; letter-spacing: .2em; color: rgba(150,168,170,.5); }
   @media (max-width: 420px) { h1 { font-size: 22px; } .sub { font-size: 12.5px; } }
 </style>
@@ -50,10 +54,12 @@
     <h1>这一页不见了</h1>
     <p class="sub">三棵树还在雪地里，<br />只是你走的这条小路断了。</p>
     <a class="btn" href="/three-trees/">回到三棵树 <span>↗</span></a>
-    <p class="hint">5 秒后自动回去</p>
+    <p class="path"><span id="p404">/</span></p>
+    <p class="hint">7 秒后自动回去</p>
   </div>
   <script>
-    setTimeout(function () { location.replace('/three-trees/'); }, 5000);
+    document.getElementById('p404').textContent = location.host + location.pathname;
+    setTimeout(function () { location.replace('/three-trees/'); }, 7000);
   </script>
 </body>
 </html>
