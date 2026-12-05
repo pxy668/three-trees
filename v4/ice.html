@@ -1878,9 +1878,17 @@ startPlayer();
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  // 曲目：带 src 的是外部 CC0 录音（真实乐器/编曲），否则用下面的合成器演奏
+  // 曲目：全部为用户指定的圣诞歌曲完整版（响度已统一，可点 ↻ 轮换）
   var SONGS = [
-    { name: 'Last Christmas · Taylor', src: '../music/taylor-last-christmas.mp3' }
+    { name: 'Last Christmas · Taylor', src: '../music/taylor-last-christmas.mp3' },
+    { name: 'All I Want · Mariah', src: '../music/01_All-I-Want_Mariah-Carey.mp3' },
+    { name: 'Jingle Bell Rock', src: '../music/03_Jingle-Bell-Rock_Bobby-Helms.mp3' },
+    { name: 'Santa Tell Me', src: '../music/04_Santa-Tell-Me_Lyndon-Ash.mp3' },
+    { name: '圣诞结', src: '../music/05_ShengDanJie.mp3' },
+    { name: '初雪 · EXO', src: '../music/06_Chuxue_EXO.mp3' },
+    { name: 'Mistletoe · Bieber', src: '../music/07_Mistletoe_Justin-Bieber.mp3' },
+    { name: 'Merry Merry Christmas', src: '../music/08_Merry-Merry-Christmas_John-Legend.mp3' },
+    { name: 'All I Want (alt)', src: '../music/09_All-I-Want_Mariah-Carey-alt.mp3' }
   ];
 
   var ctx = null;
@@ -2056,7 +2064,6 @@ startPlayer();
     'cursor:pointer;transition:background .15s,color .15s}',
     '#xmas-music-ui button:hover{background:rgba(255,255,255,.12)}',
     '#xmas-music-ui button:active{transform:scale(.94)}',
-    '#xmas-music-ui [data-act=\"next\"]{display:none}',
     '#xmas-music-ui [data-role="label"]{font-size:11px;opacity:.72;',
     'max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '@media (max-width:520px){#xmas-music-ui [data-role="label"]{display:none}}'
