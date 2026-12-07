@@ -139,7 +139,7 @@
         }
         /* hover 金色光圈：指针靠近某张照片时，该卡片亮金框提示可点 */
         var isHover = this.hit && this.hit.index === it2.index;
-        this.drawGoldFrame(ctx, it2.x, it2.y, it2.w, it2.h, it2.depth, it2.it.img, isHover);
+        this.drawGoldFrame(ctx, it2.x, it2.y, it2.w, it2.h, it2.depth, it2.it.img, isHover, it2.it.caption);
         ctx.restore();
       }
       this.screens = screens;
@@ -162,7 +162,7 @@
 
     /* 参考他人作品的卡片样式：圆角细金边 + 奶油白底 + 轻盈投影
      * hover 时外圈亮金色光圈提示可点 */
-    drawGoldFrame: function (ctx, x, y, w, h, depth, img, isHover) {
+    drawGoldFrame: function (ctx, x, y, w, h, depth, img, isHover, caption) {
       var P = this.themePalette();
       var fr = 10;                          /* 圆角半径（圆角卡片） */
       var l = x - w / 2, t = y - h / 2;
@@ -203,8 +203,10 @@
       roundRect(ctx, l + 4, t + 4, w - 8, h - 8, Math.max(3, inR));
       ctx.stroke();
 
-      /* 5) 照片（cover 居中，四周留细白边） */
-      var pl = l + 5.5, pt = t + 5.5, pw = w - 11, ph = h - 11;
+      /* 5) 照片（cover 居中，四周留细白边；有标题时给底部让出一条） */
+      var _label = String(caption || "").trim();
+      var _barH = _label ? Math.max(11, Math.min(h * 0.2, w * 0.28)) : 0;
+      var pl = l + 5.5, pt = t + 5.5, pw = w - 11, ph = h - 11 - _barH;
       if (img) {
         var iw = img.width || 1, ih = img.height || 1;
         var scale = Math.max(pw / iw, ph / ih);
@@ -217,7 +219,32 @@
         ctx.restore();
       }
 
-      /* 6) 悬停时的顶部微高光（不遮照片） */
+      /* 6) 自定义标题条：贴在相框底部，奶油底 + 金线，随相框缩放 */
+      var label = _label;
+      if (label) {
+        var barH = _barH;
+        var by = t + h - barH - 5;
+        ctx.fillStyle = P.paper;
+        roundRect(ctx, l + 5, by, w - 10, barH - 2, Math.max(2, fr - 6));
+        ctx.fill();
+        ctx.strokeStyle = P.mid;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        var fs = Math.max(8, Math.min(12, barH * 0.66));
+        ctx.font = fs + "px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = P.deep;
+        var maxw = w - 16;
+        var text = label;
+        if (ctx.measureText(text).width > maxw) {
+          while (text.length > 1 && ctx.measureText(text + "…").width > maxw) text = text.slice(0, -1);
+          text += "…";
+        }
+        ctx.fillText(text, l + w / 2, by + (barH - 2) / 2 + 0.5, maxw);
+      }
+
+      /* 7) 悬停时的顶部微高光（不遮照片） */
       if (isHover) {
         ctx.globalAlpha = .18;
         ctx.fillStyle = "rgba(255,244,200,.8)";
