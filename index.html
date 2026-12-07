@@ -124,6 +124,42 @@
   .ld-actions button.primary { background: var(--gold); border-color: var(--gold); color: #201809; font-weight: 600; }
   .ld-actions button:hover { border-color: rgba(228,201,142,.6); }
 
+  /* 圣诞老人信纸模板按钮 */
+  .ld-tpl { display: inline-block; margin: 0 18px 10px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(228,201,142,.28); background: transparent; color: #cbbf9f;
+    font: inherit; font-size: 11px; letter-spacing: .08em; cursor: pointer; transition: border-color .25s, color .25s; }
+  .ld-tpl:hover { border-color: rgba(228,201,142,.6); color: #f7ecd0; }
+
+  /* 照片管理 */
+  #photos-dialog { width: min(560px, 94vw); border: 1px solid rgba(228,201,142,.28); border-radius: 14px;
+    background: #0a1219; color: #e6e0cf; padding: 0; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  #photos-dialog::backdrop { background: rgba(2,6,10,.72); backdrop-filter: blur(6px); }
+  .pd-tip { margin: 0 18px 8px; font-size: 11px; line-height: 1.7; color: #8b9a9c; }
+  .pd-upload { display: block; margin: 0 18px 12px; padding: 11px; text-align: center; border-radius: 9px;
+    border: 1px dashed rgba(228,201,142,.34); color: #d8ccab; font: inherit; font-size: 12px;
+    letter-spacing: .1em; cursor: pointer; transition: background .25s, border-color .25s; }
+  .pd-upload:hover { background: rgba(228,201,142,.07); border-color: rgba(228,201,142,.6); }
+  .pd-list { list-style: none; margin: 0; padding: 0 18px; max-height: 42vh; overflow: auto;
+    display: flex; flex-direction: column; gap: 10px; }
+  .pd-item { display: flex; align-items: center; gap: 10px; }
+  .pd-thumb { width: 50px; height: 50px; flex: none; border-radius: 6px; object-fit: cover;
+    border: 1px solid rgba(228,201,142,.3); background: #070e14; }
+  .pd-item input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 13px; letter-spacing: .04em;
+    padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(228,201,142,.22);
+    background: #070e14; color: #e9e3d2; outline: none; }
+  .pd-item input[type=text]:focus { border-color: rgba(228,201,142,.55); }
+  .pd-del { flex: none; border: 1px solid rgba(228,201,142,.22); background: transparent; color: #9db0b3;
+    border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 11px; cursor: pointer; }
+  .pd-del:hover { border-color: rgba(228,201,142,.5); color: #f7ecd0; }
+  .pd-empty { margin: 8px 18px 14px; font-size: 12px; color: #6f8288; text-align: center; }
+  .pd-actions { display: flex; gap: 8px; justify-content: space-between; padding: 14px 18px 16px; }
+  .pd-actions .grp { display: flex; gap: 8px; }
+  .pd-actions button { font: inherit; font-size: 12px; letter-spacing: .1em; padding: 9px 16px;
+    border-radius: 999px; cursor: pointer; border: 1px solid rgba(228,201,142,.28);
+    background: transparent; color: #cfc4a8; }
+  .pd-actions button.primary { background: var(--gold); border-color: var(--gold); color: #201809; }
+  .pd-actions button:hover { border-color: rgba(228,201,142,.6); }
+
   /* AI 定制款标识 + 定制说明 */
   .custom-entry {
     position: fixed; top: 16px; right: 16px; z-index: 12;
@@ -177,6 +213,7 @@
     <button type="button" data-src="./v4/lantern.html" data-key="green" style="--c:#7fd8b0">平安夜灯火</button>
     <button type="button" data-src="./v4/rose.html"    data-key="pink"  style="--c:#f2b8c6">玫瑰星愿</button>
     <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="edit" id="edit-photos" title="挂上我的照片、给照片起名字" aria-label="管理照片">▣</button>
     <button type="button" class="edit" id="edit-letter" title="修改这棵树的信" aria-label="修改信件文字">✎</button>
   </div>
 
@@ -187,9 +224,29 @@
       <button type="button" id="ld-close" aria-label="关闭">×</button>
     </div>
     <textarea id="letter-text" spellcheck="false" placeholder="写几句想让这棵树替你说的话…"></textarea>
+    <button type="button" class="ld-tpl" id="ld-santa">✦ 套用「一封来自圣诞老人的信」</button>
     <div class="ld-actions">
       <button type="button" id="ld-reset">恢复默认</button>
       <button type="button" class="primary" id="ld-save">保存</button>
+    </div>
+  </dialog>
+
+  <dialog id="photos-dialog" aria-label="管理照片与标题">
+    <div class="ld-head">
+      <div>我的照片<small>照片只保存在你本机，给出标题后会挂上树的枝头</small></div>
+      <button type="button" id="pd-close" aria-label="关闭">×</button>
+    </div>
+    <p class="pd-tip">挑几张想挂上去的合照或生活照，给每张起个名字。三棵树都会显示。</p>
+    <label class="pd-upload" for="pd-file">＋ 选择照片（可多选）</label>
+    <input type="file" id="pd-file" accept="image/*" multiple hidden />
+    <ul class="pd-list" id="pd-list"></ul>
+    <p class="pd-empty" id="pd-empty">还没有照片，点上面选择几张吧。</p>
+    <div class="pd-actions">
+      <div class="grp"><button type="button" id="pd-clear">全部清空</button></div>
+      <div class="grp">
+        <button type="button" id="pd-cancel">取消</button>
+        <button type="button" class="primary" id="pd-save">保存上树</button>
+      </div>
     </div>
   </dialog>
 
@@ -226,7 +283,7 @@
     var btns = [].slice.call(document.querySelectorAll('.switch button[data-key]'));
     var KEY = 'three-trees-last';
     /* 子树页面版本号：改了 v4/*.html 就递增，避免浏览器复用缓存的 iframe */
-    var VER = '20261206d';
+    var VER = '20261207a';
     var current = 'blue';
 
     function select(key) {
@@ -359,6 +416,7 @@
       stage.style.opacity = '1';
       finishBoot();
       bindStage();
+      injectPhotos(readPhotos());
     });
     /* 兜底：iframe 万一加载失败也不要把整页挡死 */
     setTimeout(finishBoot, 6000);
@@ -388,6 +446,24 @@
 愿你心里那件小小的事，
 也在某个不被注意的夜里，悄悄亮起来。`
     };
+    /* 圣诞老人信纸模板：套用后可任意修改；占位符留给有对象的人 */
+    var SANTA_LETTER = `一封来自圣诞老人的信
+
+致：__________
+
+这一年，我都在天上看着你。
+你熬过的那些夜、咽下的那些委屈，我都记在小本子上；
+你偷偷做过的善事、没说出口的勇敢，我也都记着。
+
+今晚雪很大，我赶着雪橇来，
+把这封信和一棵树一起留给你——
+愿你想要的，都在圣诞的清晨准时抵达。
+
+如果有一个人，是你想一起看这棵树的，
+就把 Ta 的名字，写在上头吧。
+
+—— 圣诞老人 · 于北极
+圣诞快乐`;
     var dlg = document.getElementById('letter-dialog');
     var ta = document.getElementById('letter-text');
 
@@ -408,6 +484,11 @@
       setTimeout(function () { ta.focus(); }, 60);
     });
     document.getElementById('ld-close').addEventListener('click', function () { dlg.close(); });
+    document.getElementById('ld-santa').addEventListener('click', function () {
+      ta.value = SANTA_LETTER;
+      ta.focus(); ta.setSelectionRange(0, 0);
+      showToast('已套用圣诞老人信纸，改完记得保存', 2600);
+    });
     document.getElementById('ld-reset').addEventListener('click', function () {
       try { localStorage.removeItem(LETTER_KEY[current]); } catch (e) {}
       dlg.close(); reloadStage();
@@ -422,6 +503,98 @@
     });
     ta.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('ld-save').click(); }
+    });
+
+    /* ── 照片：上传 + 自定义标题，注入到 iframe 的照片层 ── */
+    var PHOTO_KEY = 'three-trees-photos';
+    var pdDlg = document.getElementById('photos-dialog');
+    var pdList = document.getElementById('pd-list');
+    var pdEmpty = document.getElementById('pd-empty');
+    var pdFile = document.getElementById('pd-file');
+    var draft = [];   // 编辑中的副本：{src, caption}
+
+    function readPhotos() {
+      try {
+        var raw = localStorage.getItem(PHOTO_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+    /* 注入：换成新数组引用，子树里 ctl.photos !== photosVersion 就会重设照片层 */
+    function injectPhotos(list) {
+      try {
+        var w = stage.contentWindow;
+        if (w && w.__iceCtrl) { w.__iceCtrl.photos = list.slice(); }
+      } catch (e) {}
+    }
+    function renderDraft() {
+      pdList.innerHTML = '';
+      pdEmpty.hidden = draft.length > 0;
+      draft.forEach(function (p, i) {
+        var li = document.createElement('li');
+        li.className = 'pd-item';
+        var img = document.createElement('img');
+        img.className = 'pd-thumb'; img.src = p.src; img.alt = '照片 ' + (i + 1);
+        var input = document.createElement('input');
+        input.type = 'text'; input.value = p.caption || ''; input.maxLength = 18;
+        input.placeholder = '给这张起个名字';
+        input.setAttribute('aria-label', '第 ' + (i + 1) + ' 张照片的标题');
+        input.addEventListener('input', function () { draft[i].caption = input.value; });
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'pd-del'; del.textContent = '删除';
+        del.addEventListener('click', function () { draft.splice(i, 1); renderDraft(); });
+        li.appendChild(img); li.appendChild(input); li.appendChild(del);
+        pdList.appendChild(li);
+      });
+    }
+    /* 压缩到长边 720 的 JPEG，控制体积，避免 localStorage 超限 */
+    function shrink(file) {
+      return new Promise(function (resolve) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            var max = 720, s = Math.min(1, max / Math.max(img.width, img.height));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            resolve(cv.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = function () { resolve(null); };
+          img.src = reader.result;
+        };
+        reader.onerror = function () { resolve(null); };
+        reader.readAsDataURL(file);
+      });
+    }
+    document.getElementById('edit-photos').addEventListener('click', function () {
+      draft = readPhotos().map(function (p) { return { src: p.src, caption: p.caption || '' }; });
+      renderDraft();
+      if (pdDlg.showModal) pdDlg.showModal(); else pdDlg.setAttribute('open', '');
+    });
+    pdFile.addEventListener('change', function () {
+      var files = [].slice.call(pdFile.files || []).filter(function (f) { return /^image\//.test(f.type); });
+      Promise.all(files.map(shrink)).then(function (srcs) {
+        srcs.forEach(function (src) { if (src && draft.length < 12) draft.push({ src: src, caption: '' }); });
+        pdFile.value = '';
+        renderDraft();
+        if (files.length && draft.length >= 12) showToast('最多挂 12 张照片', 2200);
+      });
+    });
+    document.getElementById('pd-close').addEventListener('click', function () { pdDlg.close(); });
+    document.getElementById('pd-cancel').addEventListener('click', function () { pdDlg.close(); });
+    document.getElementById('pd-clear').addEventListener('click', function () {
+      draft = []; renderDraft();
+    });
+    document.getElementById('pd-save').addEventListener('click', function () {
+      var clean = draft.filter(function (p) { return p.src; }).map(function (p) {
+        return { id: String(p.src.length) + '-' + String(p.caption || '').length, src: p.src, caption: (p.caption || '').trim() };
+      });
+      try { localStorage.setItem(PHOTO_KEY, JSON.stringify(clean)); }
+      catch (e) { showToast('照片太多存不下，删几张再试', 3000); return; }
+      injectPhotos(clean);
+      pdDlg.close();
+      showToast(clean.length ? ('已挂上 ' + clean.length + ' 张照片') : '照片已清空', 2000);
     });
 
     /* ── AI 定制款说明 ── */
@@ -482,6 +655,7 @@
         stage.style.opacity = '1';
         finishBoot();
         bindStage();
+        injectPhotos(readPhotos());
       }
     } catch (e) {}
   })();
